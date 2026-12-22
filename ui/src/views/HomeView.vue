@@ -3,7 +3,7 @@ import EditorModal from './EditorModal.vue'
 import { useSimnookI18n } from '../locales'
 import { computed, ref, onMounted, watch, nextTick } from 'vue'
 import { axiosInstance } from '@halo-dev/api-client'
-import { Dialog, Toast, VAlert, VAvatar, VPageHeader, VPageShell, VCard, VButton, VDropdownDivider, VDropdownItem, VEntityContainer, VEntity, VEntityField, VPagination, VLoading, VEmpty, VSpace, VStatusDot, VTabbar, VTag, VListToolbar, VFilterDropdown } from '@halo-dev/components'
+import { Dialog, IconExternalLinkLine, Toast, VAlert, VAvatar, VPageHeader, VPageShell, VCard, VButton, VDropdownDivider, VDropdownItem, VEntityContainer, VEntity, VEntityField, VPagination, VLoading, VEmpty, VSpace, VStatusDot, VTabbar, VTag, VListToolbar, VFilterDropdown } from '@halo-dev/components'
 import { CardSpecPublicFieldsEnum, SimCardV1alpha1Api, SimnookManagementV1alpha1Api, type SimCard, type CardSpec, type ManagedCardView } from '../api/generated'
 // 页头图标与侧边栏「工具 → SIMnook」保持一致，避免标题前留空。
 import IconSimCard from '~icons/ri/sim-card-2-line'
@@ -242,7 +242,10 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
    <VPageHeader title="SIMnook">
     <template #icon><IconSimCard /></template>
     <template #actions>
-     <VButton @click="openFrontend">{{ t('打开前台页面') }}</VButton>
+     <VButton color="secondary" @click="openFrontend">
+      <template #icon><IconExternalLinkLine /></template>
+      {{ t('打开前台页面') }}
+     </VButton>
     </template>
    </VPageHeader>
   </template>
