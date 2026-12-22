@@ -13,16 +13,17 @@
     "type-check": "vue-tsc --build"
   },
   "dependencies": {
-    "@halo-dev/api-client": "2.27.0",
-    "@halo-dev/components": "2.27.0",
-    "@halo-dev/ui-shared": "2.27.0",
+    "@halo-dev/api-client": "2.28.0",
+    "@halo-dev/components": "2.28.0",
+    "@halo-dev/design-tokens": "2.28.0",
+    "@halo-dev/ui-shared": "2.28.0",
     "axios": "^1.19.0",
     "vue": "^3.5.40",
     "vue-i18n": "11.4.16",
-    "vue-router": "~5.1.0"
+    "vue-router": "~5.6.1"
   },
   "devDependencies": {
-    "@halo-dev/ui-plugin-bundler-kit": "2.27.0",
+    "@halo-dev/ui-plugin-bundler-kit": "2.28.0",
     "@iconify-json/ri": "^1.2.10",
     "@tsconfig/node24": "^24.0.4",
     "@types/jsdom": "^28.0.3",

@@ -4,7 +4,7 @@ metadata:
   name: simnook
 spec:
   enabled: true
-  requires: ">=2.27.2"
+  requires: ">=2.28.1"
   author:
     name: Sunny
     website: https://github.com/hyrchen
