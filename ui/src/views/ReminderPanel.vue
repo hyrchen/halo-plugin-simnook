@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import EditorModal from './EditorModal.vue'
 import { computed, ref } from 'vue'
 import { axiosInstance } from '@halo-dev/api-client'
-import { Dialog, Toast, VAlert, VButton, VDropdownItem, VEmpty, VEntity, VEntityContainer, VEntityField, VLoading, VModal, VSpace, VSwitch, VTag } from '@halo-dev/components'
+import { Dialog, Toast, VAlert, VButton, VDropdownItem, VEmpty, VEntity, VEntityContainer, VEntityField, VLoading, VSpace, VSwitch, VTag } from '@halo-dev/components'
 import IconNotification from '~icons/ri/notification-3-line'
 import { ReminderChannelsApi, type ReminderChannelInput, type ReminderChannelView, type ReminderChannelsView } from '../api/generated'
 import { useSimnookI18n } from '../locales'
@@ -144,20 +145,19 @@ defineExpose({ add: () => edit(), ready, load })
    </VEntityContainer>
   </template>
  </div>
- <VModal v-if="visible" :title="t(draft.name ? '编辑通知渠道' : '添加通知渠道')" :width="640" mount-to-body :layer-closable="false" @close="!saving && (visible = false)">
+ <EditorModal v-if="visible" :title="t(draft.name ? '编辑通知渠道' : '添加通知渠道')" :saving="saving" @submit="submit" @close="visible = false">
   <VAlert v-if="editorError" color="danger" class="mb-4" :description="editorError" />
   <FormKit id="simnook-channel" v-model="draft" type="form" :actions="false" :disabled="saving" @submit="save">
-   <FormKit name="displayName" type="text" :label="t('渠道名称')" validation="required|length:1,100" />
-   <FormKit name="recipients" type="select" :label="t('接收用户')" :options="recipients" multiple searchable validation="required" :help="t('接收用户说明')" />
-   <FormKit name="sendTimes" type="select" :label="t('每日发送时间')" :options="timeOptions" multiple searchable allow-create :max-count="24" validation="required|sendTimes" :validation-rules="{ sendTimes }" :validation-messages="{ sendTimes: t('发送时间格式') }" :help="t('发送时间说明')" />
-   <FormKit name="cardScope" type="radio" :label="t('提醒号卡')" :options="scopeOptions" />
-   <FormKit v-if="draft.cardScope === 'selected'" name="cards" type="select" :label="t('选择号卡')" :options="cardOptions" multiple searchable validation="required" />
-   <FormKit name="events" type="checkbox" :label="t('接收提醒')" :options="eventOptions" validation="required" />
-   <FormKit v-if="draft.events?.includes('upcoming')" name="daysAhead" type="select" :label="t('提前提醒天数')" :options="dayOptions" multiple searchable allow-create :max-count="20" validation="required|daysAhead" :validation-rules="{ daysAhead }" :validation-messages="{ daysAhead: t('提前天数格式') }" :help="t('提前天数说明')" />
-   <FormKit name="enabled" type="checkbox" :label="t('启用渠道')" />
+   <VSpace direction="column" align="stretch" :spacing="16" class="w-full">
+    <FormKit name="displayName" type="text" :label="t('渠道名称')" validation="required|length:1,100" />
+    <FormKit name="recipients" type="select" :label="t('接收用户')" :options="recipients" multiple searchable validation="required" :help="t('接收用户说明')" />
+    <FormKit name="sendTimes" type="select" :label="t('每日发送时间')" :options="timeOptions" multiple searchable allow-create :max-count="24" validation="required|sendTimes" :validation-rules="{ sendTimes }" :validation-messages="{ sendTimes: t('发送时间格式') }" :help="t('发送时间说明')" />
+    <FormKit name="cardScope" type="radio" :label="t('提醒号卡')" :options="scopeOptions" />
+    <FormKit v-if="draft.cardScope === 'selected'" name="cards" type="select" :label="t('选择号卡')" :options="cardOptions" multiple searchable validation="required" />
+    <FormKit name="events" type="checkbox" :label="t('接收提醒')" :options="eventOptions" validation="required" />
+    <FormKit v-if="draft.events?.includes('upcoming')" name="daysAhead" type="select" :label="t('提前提醒天数')" :options="dayOptions" multiple searchable allow-create :max-count="20" validation="required|daysAhead" :validation-rules="{ daysAhead }" :validation-messages="{ daysAhead: t('提前天数格式') }" :help="t('提前天数说明')" />
+    <FormKit name="enabled" type="checkbox" :label="t('启用渠道')" />
+   </VSpace>
   </FormKit>
-  <template #footer>
-   <VSpace><VButton color="neutral" variant="solid" :loading="saving" @click="submit">{{ t('保存渠道') }}</VButton><VButton :disabled="saving" @click="visible = false">{{ t('取消') }}</VButton></VSpace>
-  </template>
- </VModal>
+ </EditorModal>
 </template>

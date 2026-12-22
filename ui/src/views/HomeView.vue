@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import EditorModal from './EditorModal.vue'
 import { useSimnookI18n } from '../locales'
 import { computed, ref, onMounted, watch, nextTick } from 'vue'
 import { axiosInstance } from '@halo-dev/api-client'
-import { Dialog, Toast, VAlert, VAvatar, VPageHeader, VPageShell, VCard, VButton, VDropdownDivider, VDropdownItem, VEntityContainer, VEntity, VEntityField, VPagination, VLoading, VEmpty, VModal, VSpace, VStatusDot, VTabbar, VTag, VListToolbar, VFilterDropdown } from '@halo-dev/components'
+import { Dialog, Toast, VAlert, VAvatar, VPageHeader, VPageShell, VCard, VButton, VDropdownDivider, VDropdownItem, VEntityContainer, VEntity, VEntityField, VPagination, VLoading, VEmpty, VSpace, VStatusDot, VTabbar, VTag, VListToolbar, VFilterDropdown } from '@halo-dev/components'
 import { CardSpecPublicFieldsEnum, SimCardV1alpha1Api, SimnookManagementV1alpha1Api, type SimCard, type CardSpec, type ManagedCardView } from '../api/generated'
 // 页头图标与侧边栏「工具 → SIMnook」保持一致，避免标题前留空。
 import IconSimCard from '~icons/ri/sim-card-2-line'
@@ -296,7 +297,7 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
   </VSpace>
  </VPageShell>
  <QuickRenewal v-if="renewing?.id" :name="renewing.id" :today="renewing.asOfDate || localDay()" @close="renewing = undefined" @saved="renewing = undefined; load()" />
- <VModal v-if="visible" :title="editing ? t('编辑号卡') : t('新增号卡')" :width="760" mount-to-body :layer-closable="false" @close="!saving && (visible = false)">
+ <EditorModal v-if="visible" :title="editing ? t('编辑号卡') : t('新增号卡')" :saving="saving" :disabled="conflict" @submit="submit" @close="visible = false">
   <VAlert v-if="conflict" color="warning" class="mb-4" :description="t('编辑冲突提示')"><template #actions><VButton size="sm" @click="reloadEditing">{{ t('重新加载') }}</VButton></template></VAlert>
   <VTabbar v-model:active-id="formTab" :items="formTabs" class="mb-4" variant="outline" />
   <FormKit id="simnook-form" v-model="form" type="form" :actions="false" :config="{ validationVisibility: 'submit' }" @submit="save" @submit-invalid="showInvalidTab">
@@ -360,8 +361,7 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
    </VSpace>
    </div>
   </FormKit>
-  <template #footer><VButton color="neutral" variant="solid" :loading="saving" :disabled="conflict" @click="submit">{{ t('保存') }}</VButton></template>
- </VModal>
+ </EditorModal>
 </template>
 
 <style>
