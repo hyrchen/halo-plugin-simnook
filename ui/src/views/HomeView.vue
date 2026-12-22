@@ -354,10 +354,10 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
     </div>
     <FormKit name="logo" type="attachment" :label="t('自定义运营商图标')" :help="t('选择或上传后优先使用此图标。')" />
    </div>
-   <div v-show="formTab === 'visibility'">
+   <VSpace v-show="formTab === 'visibility'" direction="column" align="stretch" :spacing="12" class="w-full">
     <FormKit name="publicFields" type="checkbox" :label="t('公开字段')" :options="publicFieldOptions" />
-    <VButton size="sm" @click="resetPublicFields">{{ t('恢复默认') }}</VButton>
-   </div>
+    <div><VButton size="sm" @click="resetPublicFields">{{ t('恢复默认') }}</VButton></div>
+   </VSpace>
    </div>
   </FormKit>
   <template #footer><VButton color="neutral" variant="solid" :loading="saving" :disabled="conflict" @click="submit">{{ t('保存') }}</VButton></template>
