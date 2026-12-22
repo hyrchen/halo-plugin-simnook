@@ -9,7 +9,6 @@ import IconSimCard from '~icons/ri/sim-card-2-line'
 import ExpenseFields from './ExpenseFields.vue'
 import QuickRenewal from './QuickRenewal.vue'
 import ReminderPanel from './ReminderPanel.vue'
-import BackupView from './BackupView.vue'
 import { filterCardViews, tidyPhoneNumber, URGENCY_CODES } from '../utils/cardManagement'
 import { BUILTIN_CARRIERS, builtinLogoOptions, carrierLogo } from '../../../frontend/shared/carriers'
 import { CYCLE_OPTIONS, cardName, cycleChoice, entryExpiry, localDay } from '../utils/cardEntry'
@@ -18,9 +17,7 @@ const { t, locale, label, recordTypeLabel } = useSimnookI18n()
 
 const api = new SimCardV1alpha1Api(undefined, '', axiosInstance)
 const managementApi = new SimnookManagementV1alpha1Api(undefined, '', axiosInstance)
-const tab = ref('cards')
 const reminderPanel = ref<InstanceType<typeof ReminderPanel>>()
-const tabs = computed(() => [{ id: 'cards', label: t('号卡') }, { id: 'todo', label: t('续费提醒') }, { id: 'backup', label: t('备份恢复') }])
 const cards = ref<ManagedCardView[]>([])
 const page = ref(1), size = ref(10)
 const keyword = ref('')
@@ -126,6 +123,8 @@ let sequence = 0
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
 async function load() {
  const current = ++sequence
+ // 提醒渠道的指定号卡选项由独立接口提供，与号卡列表并行刷新。
+ void reminderPanel.value?.load()
  loading.value = true; loadError.value = false
  try {
   const { data } = await managementApi.listCardViews({ headers: { 'Accept-Language': locale.value } })
@@ -143,7 +142,6 @@ async function openCard(card: ManagedCardView) {
  } catch (error) { Toast.error(t('加载失败，请重试')); console.error(error) }
 }
 async function edit(card?: SimCard) {
- tab.value = 'cards'
  initializing = true
  editing.value = card ? clone(card) : undefined
  form.value = card ? clone(card.spec) : { name: '', records: [] }
@@ -244,17 +242,15 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
     <template #icon><IconSimCard /></template>
     <template #actions>
      <VButton @click="openFrontend">{{ t('打开前台页面') }}</VButton>
-     <VButton v-if="tab === 'cards'" color="neutral" variant="solid" @click="edit()">{{ t('新增号卡') }}</VButton>
-     <VButton v-else-if="tab === 'todo'" color="neutral" variant="solid" :disabled="!reminderPanel?.ready" @click="reminderPanel?.add()">{{ t('添加渠道') }}</VButton>
     </template>
    </VPageHeader>
   </template>
-  <div class="simnook-theme">
- <VCard flush>
-  <template #header><VTabbar v-model:active-id="tab" :items="tabs" class="w-full" variant="outline" /></template>
- <ReminderPanel v-if="tab === 'todo'" ref="reminderPanel" />
- <BackupView v-else-if="tab === 'backup'" />
-  <template v-else>
+  <VSpace direction="column" align="stretch" spacing="lg" class="simnook-theme w-full">
+   <VCard :title="t('号卡')" flush>
+    <template #actions>
+     <VButton color="neutral" variant="solid" @click="edit()">{{ t('新增号卡') }}</VButton>
+    </template>
+    <template #toolbar>
    <VListToolbar :refreshing="loading" :refresh-label="t('重试')" filter-label="SIMnook" @refresh="load" @clear-filters="clearFilters">
     <template #search><SearchInput v-model="keyword" :placeholder="t('搜索名称、号码或运营商')" /></template>
     <template #filters>
@@ -264,6 +260,7 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
      <VFilterDropdown v-model="statusFilter" :label="t('状态')" show-clear-option :clear-label="t('全部')" :options="[{ value: 'active', label: t('使用中') }, { value: 'expired', label: t('已过期') }, { value: 'cancelled', label: t('已注销') }]" />
     </template>
    </VListToolbar>
+    </template>
    <VLoading v-if="loading" />
   <VEmpty v-else-if="loadError" :title="t('加载失败')" :message="t('请检查权限或网络后重试')"><template #actions><VButton @click="load">{{ t('重试') }}</VButton></template></VEmpty>
   <VEmpty v-else-if="!filteredCards.length" :title="t(cards.length ? '没有匹配的号卡' : '还没有号卡')" :message="t(cards.length ? '调整筛选条件查看其他号卡。' : '首次安装为空库，点击新增号卡开始录入。')" />
@@ -288,9 +285,15 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
     <VDropdownItem type="danger" :disabled="deleting === card.id" @click="remove(card)">{{ t('删除') }}</VDropdownItem>
    </template>
   </VEntity></VEntityContainer>
- </template>
-  <template v-if="tab === 'cards'" #footer><VPagination v-model:page="page" v-model:size="size" :total="total" :size-options="[10, 20, 50]" :page-label="t('页')" :size-label="t('条 / 页')" :total-label="t('分页总数', { count: total })" /></template>
- </VCard></div>
+    <template #footer><VPagination v-model:page="page" v-model:size="size" :total="total" :size-options="[10, 20, 50]" :page-label="t('页')" :size-label="t('条 / 页')" :total-label="t('分页总数', { count: total })" /></template>
+   </VCard>
+   <VCard :title="t('续费提醒')" flush>
+    <template #actions>
+     <VButton color="neutral" variant="solid" :disabled="!reminderPanel?.ready" @click="reminderPanel?.add()">{{ t('添加渠道') }}</VButton>
+    </template>
+    <ReminderPanel ref="reminderPanel" />
+   </VCard>
+  </VSpace>
  </VPageShell>
  <QuickRenewal v-if="renewing?.id" :name="renewing.id" :today="renewing.asOfDate || localDay()" @close="renewing = undefined" @saved="renewing = undefined; load()" />
  <VModal v-if="visible" :title="editing ? t('编辑号卡') : t('新增号卡')" :width="760" mount-to-body :layer-closable="false" @close="!saving && (visible = false)">

@@ -1,20 +1,32 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { axiosInstance } from '@halo-dev/api-client'
+import { axiosInstance, PluginV1alpha1ConsoleApi } from '@halo-dev/api-client'
+import { readBackup, settingsBundle, type ImportPlan, type PluginSettings, type SettingsScope } from '../utils/settingsBackup'
 import { Dialog, Toast, VAlert, VButton, VDescription, VDescriptionItem, VEntity, VEntityContainer, VEntityField, VLoading, VModal, VSpace } from '@halo-dev/components'
 import { SimnookManagementV1alpha1Api, type BackupPreview, type BackupPreviewItem, type BackupRestoreDecision, type BackupRestoreResult } from '../api/generated'
 import { useSimnookI18n } from '../locales'
 
 const { t } = useSimnookI18n()
 const api = new SimnookManagementV1alpha1Api(undefined, '', axiosInstance)
+// Halo 原生 GET / PUT /apis/api.console.halo.run/v1alpha1/plugins/simnook/json-config。
+const plugins = new PluginV1alpha1ConsoleApi(undefined, '', axiosInstance)
+const plugin = { name: 'simnook' }
+const plan = ref<ImportPlan>()
+const settingsStatus = ref<'success' | 'failed' | 'pending'>()
+const settingLabels = computed<Record<string, string>>(() => ({ general: t('展示'), announcement: t('公告'), background: t('背景') }))
+const settingsTitle = (scope: SettingsScope) => scope === 'full' ? t('完整设置备份') : t('主题设置备份')
+const hasSettings = computed(() => plan.value && plan.value.scope !== 'cards')
 const content = ref('')
 const preview = ref<BackupPreview>(), result = ref<BackupRestoreResult>()
 const differences = ref<BackupPreviewItem>()
 const choices = ref<Record<string, string>>({})
 const busy = ref(false), exporting = ref(''), error = ref(''), fileName = ref('')
 const fileInput = ref<HTMLInputElement>()
+const locked = computed(() => busy.value || Boolean(exporting.value))
 const exports = computed(() => [
- { format: 'json', title: t('完整 JSON 备份'), description: t('JSON 备份说明') },
+ { format: 'full', title: t('完整设置备份'), description: t('完整设置说明') },
+ { format: 'theme', title: t('主题设置备份'), description: t('主题设置说明') },
+ { format: 'json', title: t('号卡 JSON 备份'), description: t('JSON 备份说明') },
  { format: 'cards', title: t('号卡清单 CSV'), description: t('CSV 备份说明') },
  { format: 'records', title: t('消费记录 CSV'), description: t('CSV 备份说明') },
 ])
@@ -28,17 +40,41 @@ function message(cause: unknown): string {
  return response?.detail || response?.message || t('备份操作失败')
 }
 
+async function fetchSettings(): Promise<PluginSettings> {
+ const { data } = await plugins.fetchPluginJsonConfig(plugin)
+ if (!data || typeof data !== 'object' || Array.isArray(data)) throw new TypeError('Invalid plugin settings')
+ return { ...data }
+}
+
+function saveFile(data: Blob, name: string) {
+ const url = URL.createObjectURL(data)
+ const anchor = document.createElement('a'); anchor.href = url; anchor.download = name
+ anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+async function exportBusiness(format: string) {
+ const { data, headers } = await api.exportBackup({ format }, { responseType: 'blob' })
+ if (!(data instanceof Blob) || !data.size) throw new TypeError('Invalid backup response')
+ return { data, headers }
+}
+
 async function download(format: string) {
- if (exporting.value) return
+ if (locked.value) return
  exporting.value = format
  try {
-  const { data, headers } = await api.exportBackup({ format }, { responseType: 'blob' })
-  const url = URL.createObjectURL(data as unknown as Blob)
-  const anchor = document.createElement('a'); anchor.href = url
-  // 文件名由后端生成，带 Asia/Shanghai 时间戳，如 simnook-backup-20261118-204500.json。
-  anchor.download = /filename="([^"]+)"/.exec(String(headers['content-disposition'] ?? ''))?.[1] ?? (format === 'json' ? 'simnook-backup.json' : `simnook-${format}.csv`)
-  anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
- } catch (cause) { Toast.error(t('备份操作失败')); console.error(cause) }
+  if (format === 'full' || format === 'theme') {
+   const settings = await fetchSettings()
+   const business = format === 'full' ? await (await exportBusiness('json')).data.text() : undefined
+   const bundle = settingsBundle(settings, business)
+   const blob = new Blob([JSON.stringify(bundle)], { type: 'application/json' })
+   if (blob.size > 32 * 1024 * 1024) { Toast.error(t('备份文件不能超过 32 MiB')); return }
+   saveFile(blob, `simnook-${format}-${bundle.exportedAt.replace(/[:.]/g, '-')}.json`)
+   return
+  }
+  const { data, headers } = await exportBusiness(format)
+  const name = /filename="([^"]+)"/.exec(String(headers['content-disposition'] ?? ''))?.[1]
+  saveFile(data, name ?? (format === 'json' ? 'simnook-backup.json' : `simnook-${format}.csv`))
+ } catch (cause) { Toast.error(message(cause)) }
  finally { exporting.value = '' }
 }
 
@@ -48,6 +84,7 @@ async function selectFile(event: Event) {
  // 清空后可以再次选择同一个文件重新预览。
  input.value = ''
  const current = ++generation
+ plan.value = undefined; settingsStatus.value = undefined
  preview.value = undefined; result.value = undefined; differences.value = undefined; error.value = ''; content.value = ''; fileName.value = file?.name ?? ''
  if (!file) return
  if (file.size > 32 * 1024 * 1024) { error.value = t('备份文件不能超过 32 MiB'); return }
@@ -59,26 +96,58 @@ async function inspect() {
  if (!content.value || busy.value) return
  const current = generation
  busy.value = true; error.value = ''; result.value = undefined; preview.value = undefined
+ plan.value = undefined; settingsStatus.value = undefined; choices.value = {}
  try {
-  const { data } = await api.previewBackup({ backupPreviewRequest: { content: content.value } })
-  if (current !== generation) return
-  preview.value = data
-  choices.value = Object.fromEntries((data.items ?? []).map(item => [key(item), item.actions?.[0] || 'skip']))
- } catch (cause) { if (current === generation) error.value = message(cause) }
+  const parsed = readBackup(content.value)
+  if (parsed.scope !== 'theme') {
+   const { data } = await api.previewBackup({ backupPreviewRequest: { content: parsed.content } })
+   if (current !== generation) return
+   if (!data.fileHash || !Array.isArray(data.items)) throw new TypeError('Invalid preview')
+   preview.value = data
+   choices.value = Object.fromEntries(data.items.map(item => [key(item), item.actions?.[0] || 'skip']))
+  }
+  plan.value = parsed
+ } catch (cause) {
+  if (current === generation) error.value = cause instanceof SyntaxError || cause instanceof TypeError ? t('不支持的备份格式或版本') : message(cause)
+ }
  finally { busy.value = false }
 }
 
 function restore() {
- if (!preview.value || busy.value || result.value || !selectedCount.value) return
- Dialog.warning({ title: t('确认恢复数据'), description: t('恢复确认说明', { count: selectedCount.value }), confirmText: t('按预览恢复'), showCancel: true,
+ const target = plan.value
+ if (!target || busy.value || result.value || (!hasSettings.value && !selectedCount.value)) return
+ const description = target.scope === 'theme' ? t('主题恢复确认')
+  : t(target.scope === 'full' ? '完整恢复确认' : '恢复确认说明', { count: selectedCount.value })
+ Dialog.warning({ title: t('确认恢复数据'), description, confirmText: t('按预览恢复'), showCancel: true,
   onConfirm: async () => {
-   if (!preview.value || busy.value) return
+   if (target !== plan.value || busy.value || result.value) return
    busy.value = true; error.value = ''
    try {
-    const decisions: BackupRestoreDecision[] = (preview.value.items ?? []).map(item => ({ kind: item.kind, name: item.name, action: choices.value[key(item)], expectedVersion: item.expectedVersion }))
-    result.value = (await api.restoreBackup({ backupRestoreRequest: { content: content.value, fileHash: preview.value.fileHash, decisions } })).data
-   } catch (cause) { error.value = message(cause) }
-   finally { busy.value = false }
+    if (target.scope !== 'theme') {
+     const snapshot = preview.value
+     if (!snapshot?.fileHash || !snapshot.items) throw new Error('Missing preview')
+     const decisions: BackupRestoreDecision[] = snapshot.items.map(item => ({ kind: item.kind, name: item.name, action: choices.value[key(item)], expectedVersion: item.expectedVersion }))
+     const { data } = await api.restoreBackup({ backupRestoreRequest: { content: target.content, fileHash: snapshot.fileHash, decisions } })
+     if (!Array.isArray(data.items) || data.items.length !== decisions.length) throw new Error('Incomplete restore response')
+     result.value = data
+     // 业务接口可能以 HTTP 200 返回部分失败，不能接着覆盖插件设置。
+     if (data.items.some(item => item.status !== 'success' && item.status !== 'skipped')) {
+      if (target.scope === 'full') settingsStatus.value = 'pending'
+      return
+     }
+    }
+    if (target.scope === 'cards') return
+    const body = target.scope === 'theme' ? { ...await fetchSettings(), ...target.settings } : target.settings
+    await plugins.updatePluginJsonConfig({ ...plugin, body })
+    settingsStatus.value = 'success'
+    result.value ??= { items: [] }
+   } catch (cause) {
+    if (target.scope === 'theme' || (result.value && target.scope === 'full')) {
+     settingsStatus.value = 'failed'
+     result.value ??= { items: [] }
+     error.value = target.scope === 'theme' ? message(cause) : `${t('设置恢复失败说明')} ${message(cause)}`
+    } else error.value = message(cause)
+   } finally { busy.value = false }
   },
  })
 }
@@ -91,7 +160,7 @@ function restore() {
    <VEntityContainer class="overflow-hidden rounded-base border">
     <VEntity v-for="item in exports" :key="item.format">
      <template #start><VEntityField :title="item.title" :description="item.description" /></template>
-     <template #end><VButton size="sm" :loading="exporting === item.format" :disabled="Boolean(exporting)" @click="download(item.format)">{{ t('导出') }}</VButton></template>
+     <template #end><VButton size="sm" :loading="exporting === item.format" :disabled="locked" @click="download(item.format)">{{ t('导出') }}</VButton></template>
     </VEntity>
    </VEntityContainer>
   </section>
@@ -101,17 +170,26 @@ function restore() {
     <VEntity>
      <template #start><VEntityField :title="fileName || t('选择 JSON 备份')" :description="t('恢复范围说明')" /></template>
      <template #end>
-      <input ref="fileInput" type="file" class="hidden" accept=".json,application/json" @change="selectFile">
-      <VButton size="sm" :disabled="busy" @click="fileInput?.click()">{{ t('选择文件') }}</VButton>
-      <VButton v-if="content && !busy" size="sm" @click="inspect">{{ t('重新预览') }}</VButton>
+      <input ref="fileInput" type="file" class="hidden" accept=".json,application/json" :disabled="locked" @change="selectFile">
+      <VButton size="sm" :disabled="locked" @click="fileInput?.click()">{{ t('选择文件') }}</VButton>
+      <VButton v-if="content && !locked" size="sm" @click="inspect">{{ t('重新预览') }}</VButton>
      </template>
     </VEntity>
    </VEntityContainer>
   </section>
   <VLoading v-if="busy" />
   <VAlert v-if="error" color="danger" :description="error" :closable="false" />
-  <template v-if="preview && !result">
-   <VEntityContainer class="overflow-hidden rounded-base border">
+  <template v-if="plan && !result">
+   <section v-if="plan.scope !== 'cards'">
+    <h2 class="mb-2 text-sm font-medium text-foreground">{{ settingsTitle(plan.scope) }} · {{ t('设置预览') }}</h2>
+    <VDescription>
+     <VDescriptionItem v-for="(value, group) in plan.settings" :key="group" :label="settingLabels[group] ?? group">
+      <pre class="max-h-48 overflow-auto whitespace-pre-wrap break-all text-xs">{{ JSON.stringify(value, null, 2) }}</pre>
+     </VDescriptionItem>
+    </VDescription>
+    <VAlert v-if="!Object.keys(plan.settings).length" color="warning" :description="t('空设置说明')" :closable="false" />
+   </section>
+   <VEntityContainer v-if="preview?.items?.length" class="overflow-hidden rounded-base border">
     <VEntity v-for="item in preview.items" :key="key(item)">
      <template #start><VEntityField :title="item.title" :description="`${t('号卡')} · ${item.name}`" :max-width="200" /></template>
      <template #end><VButton v-if="item.differences?.length" size="sm" @click="differences = item">{{ t('查看字段差异') }}</VButton></template>
@@ -125,11 +203,15 @@ function restore() {
      </template>
     </VEntity>
    </VEntityContainer>
-   <VButton color="neutral" variant="solid" :disabled="busy || !selectedCount" @click="restore">{{ t('按预览恢复') }} ({{ selectedCount }})</VButton>
+   <VButton color="neutral" variant="solid" :disabled="locked || (!hasSettings && !selectedCount)" @click="restore">{{ t('按预览恢复') }} ({{ selectedCount + (hasSettings ? 1 : 0) }})</VButton>
   </template>
   <template v-if="result">
    <h2 class="text-sm font-medium text-foreground">{{ t('恢复结果') }}</h2>
    <VEntityContainer class="overflow-hidden rounded-base border">
+    <VEntity v-if="settingsStatus && plan && plan.scope !== 'cards'">
+     <template #start><VEntityField :title="settingsTitle(plan.scope)" /></template>
+     <template #end><VEntityField :title="statusLabel(settingsStatus)" /></template>
+    </VEntity>
     <VEntity v-for="item in result.items" :key="`${item.kind}/${item.name}`">
      <template #start><VEntityField :title="item.name" :description="item.message" /></template>
      <template #end><VEntityField :title="statusLabel(item.status || '')" /></template>

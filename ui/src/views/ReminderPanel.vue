@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { axiosInstance } from '@halo-dev/api-client'
 import { Dialog, Toast, VAlert, VButton, VDropdownItem, VEmpty, VEntity, VEntityContainer, VEntityField, VLoading, VModal, VSpace, VSwitch, VTag } from '@halo-dev/components'
 import IconNotification from '~icons/ri/notification-3-line'
@@ -44,11 +44,15 @@ function errorMessage(error: unknown) {
  const data = (error as { response?: { data?: { detail?: string; message?: string } } }).response?.data
  return data?.detail || data?.message || t('提醒设置保存失败')
 }
+let sequence = 0
 async function load() {
+ const current = ++sequence
  loading.value = true; failed.value = false
- try { state.value = (await api.listReminderChannels()).data }
- catch (error) { failed.value = true; console.error(error) }
- finally { loading.value = false }
+ try {
+  const { data } = await api.listReminderChannels()
+  if (current === sequence) state.value = data
+ } catch (error) { if (current === sequence) { failed.value = true; console.error(error) } }
+ finally { if (current === sequence) loading.value = false }
 }
 function edit(channel?: ReminderChannelView) {
  identity.value = channel ? { name: channel.name, version: channel.version } : {}
@@ -103,13 +107,12 @@ async function test(channel: ReminderChannelView) {
 }
 function submit() { (document.getElementById('simnook-channel') as HTMLFormElement | null)?.requestSubmit() }
 const ready = computed(() => !loading.value && !failed.value && !busy.value)
-// 页头的「添加渠道」按钮由父组件渲染，通过这里打开编辑器。
-defineExpose({ add: () => edit(), ready })
-onMounted(load)
+// 首次加载和号卡变更由父组件统一触发，避免初次挂载重复请求。
+defineExpose({ add: () => edit(), ready, load })
 </script>
 
 <template>
- <div class="w-full p-4">
+ <div class="w-full">
   <VLoading v-if="loading" />
   <VEmpty v-else-if="failed" :title="t('提醒状态加载失败')"><template #actions><VButton @click="load">{{ t('重试') }}</VButton></template></VEmpty>
   <template v-else-if="state">
