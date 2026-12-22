@@ -87,7 +87,7 @@ function restore() {
 <template>
  <VSpace direction="column" align="stretch" spacing="lg" class="w-full p-4">
   <section>
-   <h2 class="mb-2 text-sm font-medium text-gray-900">{{ t('导出备份') }}</h2>
+   <h2 class="mb-2 text-sm font-medium text-foreground">{{ t('导出备份') }}</h2>
    <VEntityContainer class="overflow-hidden rounded-base border">
     <VEntity v-for="item in exports" :key="item.format">
      <template #start><VEntityField :title="item.title" :description="item.description" /></template>
@@ -96,7 +96,7 @@ function restore() {
    </VEntityContainer>
   </section>
   <section>
-   <h2 class="mb-2 text-sm font-medium text-gray-900">{{ t('恢复备份') }}</h2>
+   <h2 class="mb-2 text-sm font-medium text-foreground">{{ t('恢复备份') }}</h2>
    <VEntityContainer class="overflow-hidden rounded-base border">
     <VEntity>
      <template #start><VEntityField :title="fileName || t('选择 JSON 备份')" :description="t('恢复范围说明')" /></template>
@@ -109,7 +109,7 @@ function restore() {
    </VEntityContainer>
   </section>
   <VLoading v-if="busy" />
-  <VAlert v-if="error" type="error" :description="error" :closable="false" />
+  <VAlert v-if="error" color="danger" :description="error" :closable="false" />
   <template v-if="preview && !result">
    <VEntityContainer class="overflow-hidden rounded-base border">
     <VEntity v-for="item in preview.items" :key="key(item)">
@@ -119,16 +119,16 @@ function restore() {
       <VSpace direction="column" align="stretch" spacing="sm" class="w-full p-4">
        <FormKit v-model="choices[key(item)]" :ignore="true" type="select" :label="t('恢复方式')" :options="(item.actions ?? []).map(value => ({ value, label: actionLabel(value) }))" :disabled="busy" />
        <VEntityField v-if="choices[key(item)] === 'append'" :description="t('将追加记录', { count: item.appendCount })" />
-       <VAlert v-for="warning in item.warnings" :key="warning" type="warning" :description="warning" :closable="false" />
+       <VAlert v-for="warning in item.warnings" :key="warning" color="warning" :description="warning" :closable="false" />
        <VEntityField v-if="!item.differences?.length" :description="t('业务字段一致')" />
       </VSpace>
      </template>
     </VEntity>
    </VEntityContainer>
-   <VButton type="secondary" :disabled="busy || !selectedCount" @click="restore">{{ t('按预览恢复') }} ({{ selectedCount }})</VButton>
+   <VButton color="neutral" variant="solid" :disabled="busy || !selectedCount" @click="restore">{{ t('按预览恢复') }} ({{ selectedCount }})</VButton>
   </template>
   <template v-if="result">
-   <h2 class="text-sm font-medium text-gray-900">{{ t('恢复结果') }}</h2>
+   <h2 class="text-sm font-medium text-foreground">{{ t('恢复结果') }}</h2>
    <VEntityContainer class="overflow-hidden rounded-base border">
     <VEntity v-for="item in result.items" :key="`${item.kind}/${item.name}`">
      <template #start><VEntityField :title="item.name" :description="item.message" /></template>

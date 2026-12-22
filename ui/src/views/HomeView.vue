@@ -2,7 +2,7 @@
 import { useSimnookI18n } from '../locales'
 import { computed, ref, onMounted, watch, nextTick } from 'vue'
 import { axiosInstance } from '@halo-dev/api-client'
-import { Dialog, Toast, VAlert, VAvatar, VPageHeader, VCard, VButton, VDropdownDivider, VDropdownItem, VEntityContainer, VEntity, VEntityField, VPagination, VLoading, VEmpty, VModal, VSpace, VStatusDot, VTabbar, VTag } from '@halo-dev/components'
+import { Dialog, Toast, VAlert, VAvatar, VPageHeader, VPageShell, VCard, VButton, VDropdownDivider, VDropdownItem, VEntityContainer, VEntity, VEntityField, VPagination, VLoading, VEmpty, VModal, VSpace, VStatusDot, VTabbar, VTag, VListToolbar, VFilterDropdown } from '@halo-dev/components'
 import { CardSpecPublicFieldsEnum, SimCardV1alpha1Api, SimnookManagementV1alpha1Api, type SimCard, type CardSpec, type ManagedCardView } from '../api/generated'
 // 页头图标与侧边栏「工具 → SIMnook」保持一致，避免标题前留空。
 import IconSimCard from '~icons/ri/sim-card-2-line'
@@ -238,34 +238,33 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
 </script>
 
 <template>
- <VPageHeader title="SIMnook">
-  <template #icon><IconSimCard /></template>
-  <template #actions>
-   <VButton @click="openFrontend">{{ t('打开前台页面') }}</VButton>
-   <VButton v-if="tab === 'cards'" type="secondary" @click="edit()">{{ t('新增号卡') }}</VButton>
-   <VButton v-else-if="tab === 'todo'" type="secondary" :disabled="!reminderPanel?.ready" @click="reminderPanel?.add()">{{ t('添加渠道') }}</VButton>
+ <VPageShell>
+  <template #header>
+   <VPageHeader title="SIMnook">
+    <template #icon><IconSimCard /></template>
+    <template #actions>
+     <VButton @click="openFrontend">{{ t('打开前台页面') }}</VButton>
+     <VButton v-if="tab === 'cards'" color="neutral" variant="solid" @click="edit()">{{ t('新增号卡') }}</VButton>
+     <VButton v-else-if="tab === 'todo'" color="neutral" variant="solid" :disabled="!reminderPanel?.ready" @click="reminderPanel?.add()">{{ t('添加渠道') }}</VButton>
+    </template>
+   </VPageHeader>
   </template>
- </VPageHeader>
- <div class="m-0 md:m-4">
- <VCard :body-class="['!p-0']">
-  <template #header><VTabbar v-model:active-id="tab" :items="tabs" class="w-full" type="outline" /></template>
+  <div class="simnook-theme">
+ <VCard flush>
+  <template #header><VTabbar v-model:active-id="tab" :items="tabs" class="w-full" variant="outline" /></template>
  <ReminderPanel v-if="tab === 'todo'" ref="reminderPanel" />
  <BackupView v-else-if="tab === 'backup'" />
   <template v-else>
-  <!-- 沿用 Halo 列表页筛选栏的结构：灰底条，搜索在左，筛选靠右；筛选顺序与列表从左到右的展示顺序一致。 -->
-  <div class="block w-full bg-gray-50 px-4 py-3">
-   <div class="relative flex flex-col flex-wrap items-start gap-4 sm:flex-row sm:items-center">
-    <div class="flex w-full flex-1 items-center sm:w-auto"><SearchInput v-model="keyword" :placeholder="t('搜索名称、号码或运营商')" /></div>
-    <VSpace spacing="lg" class="flex-wrap">
-     <FilterCleanButton v-if="keyword || countryFilter || typeFilter || statusFilter || urgencyFilter" @click="clearFilters" />
-     <FilterDropdown v-model="typeFilter" :label="t('卡片类型')" :items="[{ label: t('全部') }, ...typeOptions]" />
-     <FilterDropdown v-model="countryFilter" :label="t('国家地区')" :items="[{ label: t('全部') }, ...countryOptions]" />
-     <FilterDropdown v-model="urgencyFilter" :label="t('续费紧急度')" :items="[{ label: t('全部') }, ...URGENCY_CODES.map(value => ({ value, label: t(urgencyLabels[value]!) }))]" />
-     <FilterDropdown v-model="statusFilter" :label="t('状态')" :items="[{ label: t('全部') }, { value: 'active', label: t('使用中') }, { value: 'expired', label: t('已过期') }, { value: 'cancelled', label: t('已注销') }]" />
-    </VSpace>
-   </div>
-  </div>
-  <VLoading v-if="loading" />
+   <VListToolbar :refreshing="loading" :refresh-label="t('重试')" filter-label="SIMnook" @refresh="load" @clear-filters="clearFilters">
+    <template #search><SearchInput v-model="keyword" :placeholder="t('搜索名称、号码或运营商')" /></template>
+    <template #filters>
+     <VFilterDropdown v-model="typeFilter" :label="t('卡片类型')" show-clear-option :clear-label="t('全部')" :options="[...typeOptions]" />
+     <VFilterDropdown v-model="countryFilter" :label="t('国家地区')" searchable show-clear-option :clear-label="t('全部')" :options="countryOptions" />
+     <VFilterDropdown v-model="urgencyFilter" :label="t('续费紧急度')" show-clear-option :clear-label="t('全部')" :options="URGENCY_CODES.map(value => ({ value, label: t(urgencyLabels[value]!) }))" />
+     <VFilterDropdown v-model="statusFilter" :label="t('状态')" show-clear-option :clear-label="t('全部')" :options="[{ value: 'active', label: t('使用中') }, { value: 'expired', label: t('已过期') }, { value: 'cancelled', label: t('已注销') }]" />
+    </template>
+   </VListToolbar>
+   <VLoading v-if="loading" />
   <VEmpty v-else-if="loadError" :title="t('加载失败')" :message="t('请检查权限或网络后重试')"><template #actions><VButton @click="load">{{ t('重试') }}</VButton></template></VEmpty>
   <VEmpty v-else-if="!filteredCards.length" :title="t(cards.length ? '没有匹配的号卡' : '还没有号卡')" :message="t(cards.length ? '调整筛选条件查看其他号卡。' : '首次安装为空库，点击新增号卡开始录入。')" />
   <VEntityContainer v-else><VEntity v-for="card in pagedCards" :key="card.id">
@@ -279,8 +278,8 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
    <template #end>
     <VEntityField v-if="renewalDate(card)" :description="`${t('下次续费')}：${renewalDate(card)}`" />
     <VEntityField :description="t('消费记录数量', card.history?.length || 0)" />
-    <VEntityField v-if="card.status !== 'cancelled'"><template #description><VStatusDot :state="urgencyState(card.urgencyCode)" :animate="card.urgencyCode === 'overdue'" :text="card.urgency" /></template></VEntityField>
-    <VEntityField><template #description><VTag :theme="card.status === 'active' ? 'default' : 'danger'">{{ card.statusLabel }}</VTag></template></VEntityField>
+    <VEntityField v-if="card.status !== 'cancelled'"><template #description><VStatusDot :color="urgencyState(card.urgencyCode)" :animate="card.urgencyCode === 'overdue'" :text="card.urgency" /></template></VEntityField>
+    <VEntityField><template #description><VTag :color="card.status === 'active' ? 'neutral' : 'danger'">{{ card.statusLabel }}</VTag></template></VEntityField>
    </template>
    <template #dropdownItems>
     <VDropdownItem @click="openCard(card)">{{ t('编辑') }}</VDropdownItem>
@@ -292,16 +291,17 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
  </template>
   <template v-if="tab === 'cards'" #footer><VPagination v-model:page="page" v-model:size="size" :total="total" :size-options="[10, 20, 50]" :page-label="t('页')" :size-label="t('条 / 页')" :total-label="t('分页总数', { count: total })" /></template>
  </VCard></div>
+ </VPageShell>
  <QuickRenewal v-if="renewing?.id" :name="renewing.id" :today="renewing.asOfDate || localDay()" @close="renewing = undefined" @saved="renewing = undefined; load()" />
  <VModal v-if="visible" :title="editing ? t('编辑号卡') : t('新增号卡')" :width="760" mount-to-body :layer-closable="false" @close="!saving && (visible = false)">
-  <VAlert v-if="conflict" type="warning" class="mb-4" :description="t('编辑冲突提示')"><template #actions><VButton size="sm" @click="reloadEditing">{{ t('重新加载') }}</VButton></template></VAlert>
-  <VTabbar v-model:active-id="formTab" :items="formTabs" class="mb-4" type="outline" />
+  <VAlert v-if="conflict" color="warning" class="mb-4" :description="t('编辑冲突提示')"><template #actions><VButton size="sm" @click="reloadEditing">{{ t('重新加载') }}</VButton></template></VAlert>
+  <VTabbar v-model:active-id="formTab" :items="formTabs" class="mb-4" variant="outline" />
   <FormKit id="simnook-form" v-model="form" type="form" :actions="false" :config="{ validationVisibility: 'submit' }" @submit="save" @submit-invalid="showInvalidTab">
    <!-- 表单自带 divide-y，各分页包在同一个容器里，避免隐藏分页之间多出分割线。 -->
    <div>
    <div v-show="formTab === 'basic'">
     <FormKit name="carrier" type="select" :label="t('运营商')" :placeholder="t('选择或输入运营商')" :options="withExisting(BUILTIN_CARRIERS.map(item => item.name), form.carrier)" searchable allow-create clearable />
-    <VSpace v-if="logoPreview" spacing="md" class="mb-4"><VAvatar :src="logoPreview" :alt="t('运营商图标预览')" size="md" /><span class="text-sm text-gray-500">{{ t('已匹配运营商图标，可在外观与排序中更换。') }}</span></VSpace>
+    <VSpace v-if="logoPreview" spacing="md" class="mb-4"><VAvatar :src="logoPreview" :alt="t('运营商图标预览')" size="md" /><span class="text-sm text-foreground-secondary">{{ t('已匹配运营商图标，可在外观与排序中更换。') }}</span></VSpace>
     <div class="simnook-form-grid grid grid-cols-1 gap-x-4 md:grid-cols-2">
      <!-- FormKit 由宿主提供，组件级 @blur 不可靠；在外层捕获原生 focusout，离开输入框时整理号码。 -->
      <div @focusout="tidyNumber"><FormKit name="number" type="text" :label="t('完整号码')" :help="t('号码整理说明')" /></div>
@@ -357,11 +357,13 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
    </div>
    </div>
   </FormKit>
-  <template #footer><VButton type="secondary" :loading="saving" :disabled="conflict" @click="submit">{{ t('保存') }}</VButton></template>
+  <template #footer><VButton color="neutral" variant="solid" :loading="saving" :disabled="conflict" @click="submit">{{ t('保存') }}</VButton></template>
  </VModal>
 </template>
 
 <style>
+@layer halo-plugins.simnook {
 /* FormKit 的 first:pt-0 / last:pb-0 只认 DOM 首尾，并排时会让同一行字段上下错位，统一内边距。 */
 .simnook-form-grid > .formkit-outer, .simnook-form-grid > div > .formkit-outer { padding-top: 0; padding-bottom: 1rem; }
+}
 </style>

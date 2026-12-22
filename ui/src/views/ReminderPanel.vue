@@ -133,8 +133,8 @@ onMounted(load)
      <!-- 只在提交或测试失败时展示原因，其余配置在编辑弹窗里查看。 -->
      <template v-if="channel.lastError || channel.lastTestError" #footer>
       <VSpace direction="column" align="stretch" spacing="sm" class="w-full p-4">
-       <VAlert v-if="channel.lastError" type="error" :description="channel.lastError" />
-       <VAlert v-if="channel.lastTestError" type="error" :description="channel.lastTestError" />
+       <VAlert v-if="channel.lastError" color="danger" :description="channel.lastError" />
+       <VAlert v-if="channel.lastTestError" color="danger" :description="channel.lastTestError" />
       </VSpace>
      </template>
     </VEntity>
@@ -142,7 +142,7 @@ onMounted(load)
   </template>
  </div>
  <VModal v-if="visible" :title="t(draft.name ? '编辑通知渠道' : '添加通知渠道')" :width="640" mount-to-body :layer-closable="false" @close="!saving && (visible = false)">
-  <VAlert v-if="editorError" type="error" class="mb-4" :description="editorError" />
+  <VAlert v-if="editorError" color="danger" class="mb-4" :description="editorError" />
   <FormKit id="simnook-channel" v-model="draft" type="form" :actions="false" :disabled="saving" @submit="save">
    <FormKit name="displayName" type="text" :label="t('渠道名称')" validation="required|length:1,100" />
    <FormKit name="recipients" type="select" :label="t('接收用户')" :options="recipients" multiple searchable validation="required" :help="t('接收用户说明')" />
@@ -154,7 +154,7 @@ onMounted(load)
    <FormKit name="enabled" type="checkbox" :label="t('启用渠道')" />
   </FormKit>
   <template #footer>
-   <VSpace><VButton type="secondary" :loading="saving" @click="submit">{{ t('保存渠道') }}</VButton><VButton :disabled="saving" @click="visible = false">{{ t('取消') }}</VButton></VSpace>
+   <VSpace><VButton color="neutral" variant="solid" :loading="saving" @click="submit">{{ t('保存渠道') }}</VButton><VButton :disabled="saving" @click="visible = false">{{ t('取消') }}</VButton></VSpace>
   </template>
  </VModal>
 </template>

@@ -59,7 +59,7 @@ function submit() { (document.getElementById('simnook-quick-renewal') as HTMLFor
   <VEmpty v-else-if="failed" :title="t('加载失败')"><template #actions><VButton @click="load">{{ t('重试') }}</VButton></template></VEmpty>
   <template v-else-if="card && draft">
    <VEntityField :title="card.spec.name" class="mb-3" />
-   <VAlert v-if="conflict" type="warning" class="mb-4" :description="t('续费冲突提示')"><template #actions><VButton size="sm" @click="load">{{ t('重新加载并保留草稿') }}</VButton></template></VAlert>
+   <VAlert v-if="conflict" color="warning" class="mb-4" :description="t('续费冲突提示')"><template #actions><VButton size="sm" @click="load">{{ t('重新加载并保留草稿') }}</VButton></template></VAlert>
    <FormKit id="simnook-quick-renewal" v-model="draft" type="form" :actions="false" @submit="save">
     <ExpenseFields :record="draft" :initialize="false" required :card="card.spec"
      :types="[{ value: '续费/保号', label: t('续费/保号') }]" :currencies="[...new Set(['CNY', 'USD', 'HKD', 'EUR', 'GBP', 'JPY', draft.currency || 'CNY'])].map(value => ({ value, label: value }))" />
@@ -69,9 +69,9 @@ function submit() { (document.getElementById('simnook-quick-renewal') as HTMLFor
      <VDescriptionItem :label="t('新有效期')" :content="draft.extendsTo || '—'" />
      <VDescriptionItem :label="t('下次续费')" :content="[nextStart || draft.extendsTo || '—', nextEnd].filter(Boolean).join(' ~ ')" />
     </VDescription>
-    <VAlert v-if="card.spec.nextRenewalAt || card.spec.nextRenewalEnd" type="info" class="mt-3" :description="t('续费日期更新提示')" />
+    <VAlert v-if="card.spec.nextRenewalAt || card.spec.nextRenewalEnd" color="info" class="mt-3" :description="t('续费日期更新提示')" />
    </FormKit>
   </template>
-  <template #footer><VButton type="secondary" :loading="saving" :disabled="conflict || loading || failed" @click="submit">{{ t('保存续费') }}</VButton></template>
+  <template #footer><VButton color="neutral" variant="solid" :loading="saving" :disabled="conflict || loading || failed" @click="submit">{{ t('保存续费') }}</VButton></template>
  </VModal>
 </template>

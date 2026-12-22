@@ -1,0 +1,9 @@
+@import "@halo-dev/design-tokens/tailwind.css";
+
+@layer halo-plugins.simnook {
+  .simnook-theme .simnook-form-grid > .formkit-outer,
+  .simnook-theme .simnook-form-grid > div > .formkit-outer {
+    padding-top: 0;
+    padding-bottom: 1rem;
+  }
+}
