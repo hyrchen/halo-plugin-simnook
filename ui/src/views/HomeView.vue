@@ -302,21 +302,21 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
   <FormKit id="simnook-form" v-model="form" type="form" :actions="false" :config="{ validationVisibility: 'submit' }" @submit="save" @submit-invalid="showInvalidTab">
    <!-- 表单自带 divide-y，各分页包在同一个容器里，避免隐藏分页之间多出分割线。 -->
    <div>
-   <div v-show="formTab === 'basic'">
+   <VSpace direction="column" align="stretch" :spacing="16" class="w-full" v-show="formTab === 'basic'">
     <FormKit name="carrier" type="select" :label="t('运营商')" :placeholder="t('选择或输入运营商')" :options="withExisting(BUILTIN_CARRIERS.map(item => item.name), form.carrier)" searchable allow-create clearable />
-    <VSpace v-if="logoPreview" spacing="md" class="mb-4"><VAvatar :src="logoPreview" :alt="t('运营商图标预览')" size="md" /><span class="text-sm text-foreground-secondary">{{ t('已匹配运营商图标，可在外观与排序中更换。') }}</span></VSpace>
-    <div class="simnook-form-grid grid grid-cols-1 gap-x-4 md:grid-cols-2">
+    <VSpace v-if="logoPreview" spacing="md"><VAvatar :src="logoPreview" :alt="t('运营商图标预览')" size="md" /><span class="text-sm text-foreground-secondary">{{ t('已匹配运营商图标，可在外观与排序中更换。') }}</span></VSpace>
+    <div class="simnook-form-grid grid grid-cols-1 gap-4 md:grid-cols-2">
      <!-- FormKit 由宿主提供，组件级 @blur 不可靠；在外层捕获原生 focusout，离开输入框时整理号码。 -->
      <div @focusout="tidyNumber"><FormKit name="number" type="text" :label="t('完整号码')" :help="t('号码整理说明')" /></div>
      <FormKit name="countryName" type="select" :label="t('国家地区')" :placeholder="t('选择国家地区')" :options="withExisting(countries, form.countryName)" searchable allow-create clearable :help="t('自定义地区请用「国旗 emoji + 空格 + 名称」，用于地图定位。')" />
      <FormKit name="typeKind" type="select" :label="t('卡片类型')" :placeholder="t('选择卡片类型')" :options="typeOptions" clearable />
      <FormKit name="name" type="text" :label="t('展示名称')" validation="required|length:1,100" :help="t('自动生成「运营商 · 号码末四位」，可以修改。')" />
     </div>
-   </div>
-   <div v-show="formTab === 'renewal'">
+   </VSpace>
+   <VSpace direction="column" align="stretch" :spacing="16" class="w-full" v-show="formTab === 'renewal'">
     <FormKit name="keepAlive" type="select" :label="t('保号动作')" :options="withExisting(keepAliveOptions, ...(form.keepAlive ?? []))" multiple searchable allow-create />
     <FormKit :model-value="cycle" type="select" :label="t('续费周期')" :placeholder="t('选择续费周期')" :options="CYCLE_OPTIONS.map(option => ({ ...option, label: t(option.label) }))" :ignore="true" clearable @update:model-value="selectCycle" />
-    <div class="simnook-form-grid grid grid-cols-1 gap-x-4 md:grid-cols-2">
+    <div class="simnook-form-grid grid grid-cols-1 gap-4 md:grid-cols-2">
      <FormKit v-if="cycle === 'custom'" name="cycleDays" type="number" :label="t('续费周期（天）')" validation="min:0" min="0" step="1" preserve />
      <FormKit v-if="cycle === 'custom'" name="cycleLabel" type="text" :label="t('周期说明')" preserve />
      <FormKit name="price" type="number" :label="t('续费价格')" validation="min:0" min="0" step="0.01" />
@@ -326,7 +326,7 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
      <FormKit name="cycleDays" type="hidden" :value="form.cycleDays" preserve />
      <FormKit name="cycleLabel" type="hidden" :value="form.cycleLabel" preserve />
     </template>
-    <div class="simnook-form-grid grid grid-cols-1 gap-x-4 md:grid-cols-2">
+    <div class="simnook-form-grid grid grid-cols-1 gap-4 md:grid-cols-2">
      <FormKit name="nextRenewalAt" type="date" :label="t('下次续费起始日')" :help="t('留空时跟随有效期。')" />
      <FormKit name="nextRenewalEnd" type="date" :label="t('续费截止日')" :help="t('可选。填写后，前台显示续费日期区间。')" />
      <FormKit name="cancelledAt" type="date" :label="t('停用日期')" :help="t('填写后自动标记为已注销。')" />
@@ -336,24 +336,24 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
       <ExpenseFields :record="value ?? {}" :initialize="Boolean(value)" :card="form" :types="withExisting(recordTypes, ...(form.records ?? []).map(record => record.type)).map(option => ({ ...option, label: recordTypeLabel(option.value) }))" :currencies="withExisting(currencies, ...(form.records ?? []).map(record => record.currency))" />
      </template>
     </FormKit>
-   </div>
-   <div v-show="formTab === 'personal'">
-    <div class="simnook-form-grid grid grid-cols-1 gap-x-4 md:grid-cols-2">
+   </VSpace>
+   <VSpace direction="column" align="stretch" :spacing="16" class="w-full" v-show="formTab === 'personal'">
+    <div class="simnook-form-grid grid grid-cols-1 gap-4 md:grid-cols-2">
      <FormKit name="balance" type="number" :label="form.currency ? t('余额（币种）', { currency: form.currency }) : t('余额（与续费币种相同）')" step="0.01" />
      <FormKit name="balanceUpdatedAt" type="date" :label="t('余额更新日期')" />
      <FormKit name="device" type="select" :label="t('主要使用设备')" :placeholder="t('选择主要使用设备')" :options="withExisting(devices, form.device)" searchable allow-create clearable />
      <FormKit name="account" type="text" :label="t('账户名称')" :help="t('仅记录名称，不存储密码、密钥或令牌。')" />
     </div>
     <FormKit name="services" type="select" :label="t('绑定的服务')" :options="withExisting(services, ...(form.services ?? []))" multiple searchable allow-create :help="t('绑定服务说明')" />
-   </div>
-   <div v-show="formTab === 'appearance'">
-    <div class="simnook-form-grid grid grid-cols-1 gap-x-4 md:grid-cols-2">
+   </VSpace>
+   <VSpace direction="column" align="stretch" :spacing="16" class="w-full" v-show="formTab === 'appearance'">
+    <div class="simnook-form-grid grid grid-cols-1 gap-4 md:grid-cols-2">
      <FormKit name="typeColor" type="select" :label="t('类型图标颜色')" :placeholder="t('随卡片类型')" :options="typeColors" clearable />
      <FormKit v-model="builtinLogo" type="select" :label="t('内置运营商图标')" :placeholder="t('按运营商自动匹配')" :options="builtinLogoOptions" :ignore="true" clearable />
      <FormKit name="order" type="number" :label="t('展示排序')" step="1" />
     </div>
     <FormKit name="logo" type="attachment" :label="t('自定义运营商图标')" :help="t('选择或上传后优先使用此图标。')" />
-   </div>
+   </VSpace>
    <VSpace v-show="formTab === 'visibility'" direction="column" align="stretch" :spacing="12" class="w-full">
     <FormKit name="publicFields" type="checkbox" :label="t('公开字段')" :options="publicFieldOptions" />
     <div><VButton size="sm" @click="resetPublicFields">{{ t('恢复默认') }}</VButton></div>
@@ -366,7 +366,7 @@ function openFrontend() { window.open('/simnook/', '_blank', 'noopener,noreferre
 
 <style>
 @layer halo-plugins.simnook {
-/* FormKit 的 first:pt-0 / last:pb-0 只认 DOM 首尾，并排时会让同一行字段上下错位，统一内边距。 */
-.simnook-form-grid > .formkit-outer, .simnook-form-grid > div > .formkit-outer { padding-top: 0; padding-bottom: 1rem; }
+/* 行间距由 VSpace 和网格提供，避免字段内边距造成同排错位或双倍间距。 */
+.simnook-form-grid > .formkit-outer, .simnook-form-grid > div > .formkit-outer { padding-block: 0; }
 }
 </style>
