@@ -159,7 +159,7 @@ function restore() {
    <h2 class="mb-2 text-sm font-medium text-foreground">{{ t('导出备份') }}</h2>
    <VEntityContainer class="overflow-hidden rounded-base border">
     <VEntity v-for="item in exports" :key="item.format">
-     <template #start><VEntityField :title="item.title" :description="item.description" /></template>
+     <template #start><VEntityField class="simnook-text" max-width="100%" :title="item.title" :description="item.description" /></template>
      <template #end><VButton size="sm" :loading="exporting === item.format" :disabled="locked" @click="download(item.format)">{{ t('导出') }}</VButton></template>
     </VEntity>
    </VEntityContainer>
@@ -168,11 +168,13 @@ function restore() {
    <h2 class="mb-2 text-sm font-medium text-foreground">{{ t('恢复备份') }}</h2>
    <VEntityContainer class="overflow-hidden rounded-base border">
     <VEntity>
-     <template #start><VEntityField :title="fileName || t('选择 JSON 备份')" :description="t('恢复范围说明')" /></template>
+     <template #start><VEntityField class="simnook-text" max-width="100%" :title="fileName || t('选择 JSON 备份')" :description="t('恢复范围说明')" /></template>
      <template #end>
       <input ref="fileInput" type="file" class="hidden" accept=".json,application/json" :disabled="locked" @change="selectFile">
-      <VButton size="sm" :disabled="locked" @click="fileInput?.click()">{{ t('选择文件') }}</VButton>
-      <VButton v-if="content && !locked" size="sm" @click="inspect">{{ t('重新预览') }}</VButton>
+      <div class="simnook-file-actions">
+       <VButton size="sm" :disabled="locked" @click="fileInput?.click()">{{ t('选择文件') }}</VButton>
+       <VButton v-if="content && !locked" size="sm" @click="inspect">{{ t('重新预览') }}</VButton>
+      </div>
      </template>
     </VEntity>
    </VEntityContainer>
@@ -191,7 +193,7 @@ function restore() {
    </section>
    <VEntityContainer v-if="preview?.items?.length" class="overflow-hidden rounded-base border">
     <VEntity v-for="item in preview.items" :key="key(item)">
-     <template #start><VEntityField :title="item.title" :description="`${t('号卡')} · ${item.name}`" :max-width="200" /></template>
+     <template #start><VEntityField class="simnook-text" max-width="100%" :title="item.title" :description="`${t('号卡')} · ${item.name}`" /></template>
      <template #end><VButton v-if="item.differences?.length" size="sm" @click="differences = item">{{ t('查看字段差异') }}</VButton></template>
      <template #footer>
       <VSpace direction="column" align="stretch" spacing="sm" class="w-full p-4">
@@ -209,11 +211,11 @@ function restore() {
    <h2 class="text-sm font-medium text-foreground">{{ t('恢复结果') }}</h2>
    <VEntityContainer class="overflow-hidden rounded-base border">
     <VEntity v-if="settingsStatus && plan && plan.scope !== 'cards'">
-     <template #start><VEntityField :title="settingsTitle(plan.scope)" /></template>
+     <template #start><VEntityField class="simnook-text" max-width="100%" :title="settingsTitle(plan.scope)" /></template>
      <template #end><VEntityField :title="statusLabel(settingsStatus)" /></template>
     </VEntity>
     <VEntity v-for="item in result.items" :key="`${item.kind}/${item.name}`">
-     <template #start><VEntityField :title="item.name" :description="item.message" /></template>
+     <template #start><VEntityField class="simnook-text" max-width="100%" :title="item.name" :description="item.message" /></template>
      <template #end><VEntityField :title="statusLabel(item.status || '')" /></template>
     </VEntity>
    </VEntityContainer>
@@ -222,7 +224,7 @@ function restore() {
  <VModal v-if="differences" :title="`${differences.title} · ${t('查看字段差异')}`" :width="800" mount-to-body @close="differences = undefined">
   <VEntityContainer>
    <VEntity v-for="difference in differences.differences" :key="difference.field">
-    <template #start><VEntityField :title="difference.field" /></template>
+    <template #start><VEntityField class="simnook-text" max-width="100%" :title="difference.field" /></template>
     <template #footer>
      <VDescription>
       <VDescriptionItem :label="t('当前数据')"><pre class="max-h-48 overflow-auto whitespace-pre-wrap break-all text-xs">{{ difference.before }}</pre></VDescriptionItem>

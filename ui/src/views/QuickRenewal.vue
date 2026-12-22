@@ -58,7 +58,7 @@ function submit() { (document.getElementById('simnook-quick-renewal') as HTMLFor
   <VLoading v-if="loading" />
   <VEmpty v-else-if="failed" :title="t('加载失败')"><template #actions><VButton @click="load">{{ t('重试') }}</VButton></template></VEmpty>
   <template v-else-if="card && draft">
-   <VEntityField :title="card.spec.name" class="mb-3" />
+   <VEntityField :title="card.spec.name" class="simnook-text mb-3" max-width="100%" />
    <VAlert v-if="conflict" color="warning" class="mb-4" :description="t('续费冲突提示')"><template #actions><VButton size="sm" @click="load">{{ t('重新加载并保留草稿') }}</VButton></template></VAlert>
    <FormKit id="simnook-quick-renewal" v-model="draft" type="form" :actions="false" @submit="save">
     <ExpenseFields :record="draft" :initialize="false" required :card="card.spec"

@@ -1,0 +1,24 @@
+@layer halo-plugins.simnook {
+  .simnook-text {
+    min-width: 0;
+  }
+
+  /* Halo 组件层优先于插件层，仅对标记的长文本取消原生单行限制。 */
+  .simnook-text .entity-field-title-body {
+    flex-wrap: wrap;
+  }
+
+  .simnook-text :is(.entity-field-title, .entity-field-description) {
+    min-width: 0;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    text-overflow: clip !important;
+  }
+
+  .simnook-file-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}

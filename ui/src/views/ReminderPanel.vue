@@ -120,12 +120,12 @@ defineExpose({ add: () => edit(), ready, load })
    <VEntityContainer v-else>
     <VEntity v-for="channel in state.channels" :key="channel.name">
      <template #start>
-      <VEntityField :title="channel.displayName" :description="t('发送至用户数', { count: channel.recipients?.length ?? 0 })">
+      <VEntityField class="simnook-text" max-width="100%" :title="channel.displayName" :description="t('发送至用户数', { count: channel.recipients?.length ?? 0 })">
        <template #extra><VTag><template #leftIcon><IconNotification /></template>{{ t('Halo 通知') }}</VTag></template>
       </VEntityField>
      </template>
      <template #end>
-      <VEntityField :description="`${t('接收')}：${eventSummary(channel.events)}`" />
+      <VEntityField class="simnook-text" max-width="100%" :description="`${t('接收')}：${eventSummary(channel.events)}`" />
       <VButton size="sm" :loading="busy === channel.name" :disabled="Boolean(busy)" @click="test(channel)">{{ t('发送测试') }}</VButton>
       <VSwitch :model-value="channel.enabled" :disabled="Boolean(busy)" :aria-label="`${t('启用')} ${channel.displayName}`" @update:model-value="toggle(channel, $event)" />
      </template>

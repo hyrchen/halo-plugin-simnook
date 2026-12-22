@@ -1,4 +1,5 @@
 import '@halo-dev/design-tokens/tailwind.css'
+import './entity-text.css'
 import { definePlugin } from '@halo-dev/ui-shared'
 import IconSimCard from '~icons/ri/sim-card-2-line'
 import { defineAsyncComponent, markRaw } from 'vue'
