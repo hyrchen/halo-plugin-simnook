@@ -19,7 +19,7 @@
     "@halo-dev/ui-shared": "2.28.0",
     "axios": "^1.19.0",
     "vue": "^3.5.40",
-    "vue-i18n": "11.4.16",
+    "vue-i18n": "11.4.22",
     "vue-router": "~5.6.1"
   },
   "devDependencies": {
