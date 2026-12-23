@@ -9,7 +9,7 @@ jobs:
   cd:
     uses: halo-sigs/reusable-workflows/.github/workflows/plugin-cd.yaml@v5
     secrets:
-      halo-pat: ${{ secrets.HALO_RUN_PAT }}
+      halo-pat: ${{ secrets.HALO_PAT }}
     permissions:
       contents: write
     with:
