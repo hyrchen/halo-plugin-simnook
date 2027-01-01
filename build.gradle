@@ -23,6 +23,12 @@ dependencies {
     testImplementation 'run.halo.app:api'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // Halo API 传递引入的 PostgreSQL SCRAM 认证库版本较低，提升到已修复漏洞的版本。
+    constraints {
+        implementation 'com.ongres.scram:scram-client:3.3'
+        implementation 'com.ongres.scram:scram-common:3.3'
+    }
 }
 
 test {
